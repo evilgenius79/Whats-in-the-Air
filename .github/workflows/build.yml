@@ -75,11 +75,14 @@ jobs:
       - name: Assemble the download
         shell: bash
         run: |
-          mkdir WhatsInTheAir
-          cp dist/WhatsInTheAir.exe WhatsInTheAir/
-          cp packaging/README-Windows.txt WhatsInTheAir/README.txt
-          cp THIRD_PARTY.md WhatsInTheAir/
-          7z a WhatsInTheAir-windows.zip WhatsInTheAir
+          # Not ./WhatsInTheAir: Windows ignores case and the Python package
+          # folder is ./whatsintheair.
+          mkdir -p release/WhatsInTheAir
+          cp dist/WhatsInTheAir.exe release/WhatsInTheAir/
+          cp packaging/README-Windows.txt release/WhatsInTheAir/README.txt
+          cp THIRD_PARTY.md release/WhatsInTheAir/
+          cd release
+          7z a ../WhatsInTheAir-windows.zip WhatsInTheAir
 
       - uses: actions/upload-artifact@v4
         with:
