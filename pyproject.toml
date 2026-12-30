@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whatsintheair"
+description = "Plug in an RTL-SDR dongle and see, in plain English, what is transmitting around you."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+dynamic = ["version"]
+
+[project.scripts]
+whatsintheair = "whatsintheair.__main__:main"
+
+[tool.setuptools]
+packages = ["whatsintheair"]
+
+[tool.setuptools.dynamic]
+version = { attr = "whatsintheair.__version__" }
+
+[tool.setuptools.package-data]
+whatsintheair = ["web/*", "demo.jsonl"]

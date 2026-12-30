@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's in the air</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --paper: #EDF2F4;
+    --panel: #F8FBFC;
+    --ink: #14283B;
+    --soft: #4D6174;
+    --rule: #C3CFD6;
+    --magenta: #A8266A;
+    --blue: #2B6CA3;
+    --amber: #B87B0C;
+    --teal: #1F7F80;
+    --green: #4A8550;
+    --slate: #5B6770;
+    --live: #DCEBF5;
+    --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+    --body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0F1E2D;
+      --panel: #16293B;
+      --ink: #E4ECF1;
+      --soft: #9DB0C0;
+      --rule: #2B4359;
+      --magenta: #E77BB3;
+      --blue: #74B4E8;
+      --amber: #E3B04B;
+      --teal: #5CC4C4;
+      --green: #86C28B;
+      --slate: #A3AFB8;
+      --live: #1D3A54;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 var(--body);
+  }
+  .page { max-width: 1080px; margin: 0 auto; padding: 20px 20px 64px; }
+
+  /* masthead */
+  .mast { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+  .name { font: 600 1.125rem/1.2 var(--display); letter-spacing: .01em; margin: 0; white-space: nowrap; }
+  .tools { display: flex; align-items: center; gap: 12px; }
+  .demo-flag {
+    font-size: .8125rem; color: var(--magenta); white-space: nowrap;
+    border: 1px solid var(--magenta); border-radius: 3px; padding: 1px 8px;
+  }
+  .units { display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+  .units button {
+    font: inherit; font-size: .875rem; color: var(--soft);
+    background: transparent; border: 0; padding: 4px 12px; cursor: pointer;
+  }
+  .units button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .units button:focus-visible, a:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
+
+  /* status */
+  .status {
+    font: 600 clamp(1.75rem, 5.2vw, 3rem)/1.12 var(--display);
+    letter-spacing: -.005em;
+    margin: 40px 0 0; max-width: 22ch;
+  }
+  .status.trouble { color: var(--magenta); max-width: 30ch; font-size: clamp(1.375rem, 3.6vw, 2rem); }
+  .summary { margin: 16px 0 0; max-width: 62ch; color: var(--soft); font-size: 1.0625rem; }
+
+  /* the dial */
+  .dial {
+    display: grid; grid-template-columns: repeat(var(--bands, 3), 1fr);
+    margin: 32px 0 0; border: 1px solid var(--ink); background: var(--panel);
+  }
+  .band { position: relative; padding: 10px 12px 12px; min-width: 0; }
+  .band + .band { border-left: 1px solid var(--ink); }
+  .band.live { background: var(--live); }
+  .band-name { font: 600 1.25rem/1.1 var(--display); display: flex; justify-content: space-between; gap: 8px; }
+  .band-name small { font: 400 .8125rem/1.6 var(--body); color: var(--soft); white-space: nowrap; }
+  .band-what { font-size: .8125rem; line-height: 1.35; color: var(--soft); margin: 2px 0 10px; min-height: 2.7em; }
+  .scale { position: relative; height: 34px; border-bottom: 1px solid var(--ink); overflow: hidden;
+    background: repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px 10%); background-position: 0 100%;
+    background-size: 100% 7px; background-repeat: no-repeat; }
+  .mark { position: absolute; bottom: 0; width: 3px; margin-left: -1px; background: var(--c, var(--slate)); }
+  .sweep { display: none; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--magenta); opacity: .75; }
+  .band.live .sweep { display: block; animation: sweep 6s linear infinite; }
+  @keyframes sweep { from { left: 0; } to { left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .band.live .sweep { animation: none; left: 50%; } .fresh { animation: none !important; } }
+
+  /* two columns */
+  .cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 48px; margin-top: 48px; }
+  h2 { font: 600 1.375rem/1.2 var(--display); margin: 0 0 4px; }
+  .hint { color: var(--soft); font-size: .9375rem; margin: 0 0 12px; max-width: 56ch; }
+  ul { list-style: none; margin: 0; padding: 0; }
+
+  .feed li { padding: 12px 0 12px 14px; border-top: 1px solid var(--rule); border-left: 4px solid var(--c, var(--slate)); margin-left: 0; }
+  .feed li:last-child { border-bottom: 1px solid var(--rule); }
+  .feed .say { font-size: 1.0625rem; line-height: 1.4; margin: 0; }
+  .small { font-size: .8125rem; color: var(--soft); margin: 2px 0 0; overflow-wrap: anywhere; }
+  .fresh { animation: fresh 2.4s ease-out; }
+  @keyframes fresh { from { background: var(--live); } to { background: transparent; } }
+
+  .group + .group { margin-top: 24px; }
+  .group h3 { font: 600 1rem/1.3 var(--display); margin: 0; padding-bottom: 4px; border-bottom: 2px solid var(--c, var(--ink)); display: flex; justify-content: space-between; }
+  .group h3 span { font-weight: 400; color: var(--soft); }
+  .dev { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .dev.quiet { opacity: .55; }
+  .dev .reading { margin: 0; }
+  .dev .when { font-size: .8125rem; color: var(--soft); text-align: right; white-space: nowrap; }
+  .dev .small { grid-column: 1 / -1; }
+  .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-left: 6px; vertical-align: -1px; }
+  .bars i { width: 3px; background: var(--rule); }
+  .bars i.on { background: var(--ink); }
+  .bars i:nth-child(1) { height: 4px; } .bars i:nth-child(2) { height: 7px; }
+  .bars i:nth-child(3) { height: 10px; } .bars i:nth-child(4) { height: 12px; }
+
+  .empty { color: var(--soft); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 16px 0; margin: 0; max-width: 56ch; }
+  footer { margin-top: 56px; color: var(--soft); font-size: .8125rem; max-width: 70ch; }
+
+  @media (max-width: 760px) {
+    .page { padding: 16px 16px 48px; }
+    .cols { grid-template-columns: 1fr; gap: 40px; margin-top: 40px; }
+    .status { margin-top: 28px; }
+    .band { padding: 8px 8px 10px; }
+    .band-name { font-size: 1.0625rem; flex-direction: column; gap: 0; }
+    .band-what { display: none; }
+    .scale { height: 28px; margin-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="mast">
+    <h1 class="name">What's in the air</h1>
+    <div class="tools">
+      <span class="demo-flag" id="demo" hidden>Demo data</span>
+      <div class="units" role="group" aria-label="Units">
+        <button type="button" data-units="us" aria-pressed="true" aria-label="Fahrenheit, miles per hour, psi">°F</button>
+        <button type="button" data-units="metric" aria-pressed="false" aria-label="Celsius, kilometres per hour, kPa">°C</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <p class="status" id="status" aria-live="polite">Starting up.</p>
+    <p class="summary" id="summary"></p>
+
+    <div class="dial" id="dial" aria-label="The radio bands this app takes turns listening to"></div>
+
+    <div class="cols">
+      <section aria-labelledby="h-feed">
+        <h2 id="h-feed">Just heard</h2>
+        <p class="hint">New arrivals and things that happen, newest first.</p>
+        <ul class="feed" id="feed"></ul>
+        <p class="empty" id="feed-empty">Nothing yet. Most sensors speak up about once a minute, and the radio
+          takes turns between bands, so the first few minutes can be quiet.</p>
+      </section>
+      <section aria-labelledby="h-all">
+        <h2 id="h-all">Everything heard so far</h2>
+        <p class="hint">Each row is one transmitter. Faded rows have been silent for 15 minutes.</p>
+        <div id="groups"></div>
+        <p class="empty" id="groups-empty">Transmitters will be listed here as they are heard.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    This app only listens. It shows what nearby gadgets broadcast openly, decoded by the open-source
+    rtl_433 project. A tire sensor's name is the sensor type, not the make of the car.
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const QUIET_AFTER = 15 * 60;
+  const KIND_ORDER = ["weather", "thermometer", "tire", "remote", "meter", "doorbell", "alarm", "contact", "motion", "leak", "other"];
+  const KIND_COLOR = {
+    weather: "var(--blue)", thermometer: "var(--amber)", tire: "var(--slate)", remote: "var(--magenta)",
+    meter: "var(--teal)", doorbell: "var(--magenta)", alarm: "var(--magenta)", contact: "var(--green)",
+    motion: "var(--green)", leak: "var(--teal)", other: "var(--slate)",
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+
+  let units = "us";
+  try {
+    units = localStorage.getItem("units") || (/-US$|^en$/.test(navigator.language || "en-US") ? "us" : "metric");
+  } catch (e) {
+    units = "us";
+  }
+
+  const state = { bands: [], kinds: {}, devices: new Map(), feed: [], status: null, skew: 0, lost: false };
+  const now = () => Date.now() / 1000 + state.skew;
+
+  function ago(ts) {
+    const s = Math.max(0, now() - ts);
+    if (s < 45) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) { const h = Math.round(s / 3600); return h + (h === 1 ? " hour ago" : " hours ago"); }
+    const d = Math.round(s / 86400); return d + (d === 1 ? " day ago" : " days ago");
+  }
+
+  function plural(kind, n) {
+    const k = state.kinds[kind];
+    if (!k) return n + " " + kind;
+    return n + " " + (n === 1 ? k.noun : k.plural.toLowerCase());
+  }
+
+  // ---- status and summary ------------------------------------------------
+  function renderStatus() {
+    const s = state.status || { state: "starting", message: "Starting up." };
+    const node = $("status");
+    const trouble = state.lost || !["listening", "demo", "starting"].includes(s.state);
+    node.textContent = state.lost
+      ? "Lost contact with the app. If its window was closed, start it again."
+      : s.message;
+    node.classList.toggle("trouble", trouble);
+    document.querySelectorAll(".band").forEach((b) => {
+      b.classList.toggle("live", !trouble && b.dataset.key === s.band);
+      const tag = b.querySelector("small");
+      tag.textContent = !trouble && b.dataset.key === s.band ? "listening now" : "";
+    });
+  }
+
+  function renderSummary() {
+    const counts = {};
+    for (const d of state.devices.values()) counts[d.kind] = (counts[d.kind] || 0) + 1;
+    const parts = KIND_ORDER.filter((k) => counts[k]).map((k) => plural(k, counts[k]));
+    let text = "";
+    if (parts.length === 1) text = "Heard so far: " + parts[0] + ".";
+    else if (parts.length > 1) text = "Heard so far: " + parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] + ".";
+    $("summary").textContent = text;
+  }
+
+  // ---- the dial ----------------------------------------------------------
+  function rateHz(text) {
+    const m = /^([\d.]+)\s*([kM]?)/.exec(text || "");
+    if (!m) return 250000;
+    return parseFloat(m[1]) * (m[2] === "M" ? 1e6 : m[2] === "k" ? 1e3 : 1);
+  }
+
+  function buildDial() {
+    const dial = $("dial");
+    dial.replaceChildren();
+    dial.style.setProperty("--bands", state.bands.length);
+    for (const b of state.bands) {
+      const box = el("div", "band");
+      box.dataset.key = b.key;
+      const name = el("div", "band-name", b.label);
+      name.append(el("small"));
+      box.append(name, el("div", "band-what", b.what));
+      const scale = el("div", "scale");
+      scale.append(el("div", "sweep"));
+      box.append(scale);
+      dial.append(box);
+    }
+  }
+
+  function renderMarks() {
+    for (const b of state.bands) {
+      const scale = document.querySelector('.band[data-key="' + b.key + '"] .scale');
+      if (!scale) continue;
+      scale.querySelectorAll(".mark").forEach((m) => m.remove());
+      const half = rateHz(b.sample_rate) / 2e6;  // MHz either side of centre
+      for (const d of state.devices.values()) {
+        if (d.freq_mhz == null) continue;
+        // Show a transmitter on the band it is closest to; one heard just
+        // outside the drawn window sits at the edge.
+        if (Math.abs(d.freq_mhz - b.freq_mhz) > 5) continue;
+        const off = Math.max(-1, Math.min(1, (d.freq_mhz - b.freq_mhz) / half));
+        const mark = el("div", "mark");
+        const strength = Math.max(0.25, Math.min(1, (d.snr || 8) / 32));
+        mark.style.left = (50 + off * 49) + "%";
+        mark.style.height = Math.round(strength * 100) + "%";
+        mark.style.setProperty("--c", KIND_COLOR[d.kind]);
+        mark.style.opacity = now() - d.last_seen > QUIET_AFTER ? 0.35 : 1;
+        mark.title = d.noun + " at " + d.freq_mhz.toFixed(3) + " MHz";
+        scale.append(mark);
+      }
+    }
+  }
+
+  // ---- feed --------------------------------------------------------------
+  function feedItem(ev, fresh) {
+    const li = el("li", fresh ? "fresh" : "");
+    li.style.setProperty("--c", KIND_COLOR[ev.kind]);
+    li.dataset.id = ev.id;
+    li.append(el("p", "say", ev.text[units]));
+    const small = el("p", "small");
+    const when = el("span", "when-rel", ago(ev.ts));
+    when.dataset.ts = ev.ts;
+    small.append(when, document.createTextNode(", " + ev.label));
+    li.append(small);
+    return li;
+  }
+
+  function renderFeed() {
+    const list = $("feed");
+    list.replaceChildren(...state.feed.slice().reverse().map((ev) => feedItem(ev, false)));
+    $("feed-empty").hidden = state.feed.length > 0;
+  }
+
+  function pushFeed(ev) {
+    state.feed.push(ev);
+    if (state.feed.length > 300) state.feed.shift();
+    const list = $("feed");
+    list.prepend(feedItem(ev, true));
+    while (list.children.length > 300) list.lastChild.remove();
+    $("feed-empty").hidden = true;
+  }
+
+  // ---- device list -------------------------------------------------------
+  function bars(snr) {
+    const wrap = el("span", "bars");
+    const level = snr == null ? 0 : snr >= 28 ? 4 : snr >= 20 ? 3 : snr >= 12 ? 2 : snr >= 6 ? 1 : 0;
+    wrap.title = snr == null ? "Signal strength unknown" : "Signal " + ["very weak", "weak", "fair", "good", "strong"][level];
+    for (let i = 1; i <= 4; i++) wrap.append(el("i", i <= level ? "on" : ""));
+    return wrap;
+  }
+
+  function renderDevices() {
+    const groups = $("groups");
+    const byKind = {};
+    for (const d of state.devices.values()) (byKind[d.kind] = byKind[d.kind] || []).push(d);
+    const out = [];
+    for (const kind of KIND_ORDER) {
+      const list = byKind[kind];
+      if (!list) continue;
+      list.sort((a, b) => b.last_seen - a.last_seen);
+      const g = el("div", "group");
+      g.style.setProperty("--c", KIND_COLOR[kind]);
+      const h = el("h3", "", (state.kinds[kind] || { plural: kind }).plural);
+      h.append(el("span", "", String(list.length)));
+      g.append(h);
+      const ul = el("ul");
+      for (const d of list) {
+        const li = el("li", "dev" + (now() - d.last_seen > QUIET_AFTER ? " quiet" : ""));
+        const words = d.reading[units] || d.noun;
+        const reading = el("p", "reading", words.charAt(0).toUpperCase() + words.slice(1));
+        reading.append(bars(d.snr));
+        const when = el("span", "when when-rel", ago(d.last_seen));
+        when.dataset.ts = d.last_seen;
+        const small = el("p", "small", d.label + (d.battery_low ? ", battery low" : ""));
+        li.append(reading, when, small);
+        ul.append(li);
+      }
+      g.append(ul);
+      out.push(g);
+    }
+    groups.replaceChildren(...out);
+    $("groups-empty").hidden = out.length > 0;
+  }
+
+  let devicesDirty = false;
+  function touchDevices() {
+    if (devicesDirty) return;
+    devicesDirty = true;
+    requestAnimationFrame(() => {
+      devicesDirty = false;
+      renderDevices(); renderMarks(); renderSummary();
+    });
+  }
+
+  // ---- units -------------------------------------------------------------
+  function setUnits(u) {
+    units = u;
+    try { localStorage.setItem("units", u); } catch (e) { /* private mode */ }
+    document.querySelectorAll(".units button").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.units === u)));
+    renderFeed(); renderDevices();
+  }
+  document.querySelectorAll(".units button").forEach((b) =>
+    b.addEventListener("click", () => setUnits(b.dataset.units)));
+
+  // ---- data --------------------------------------------------------------
+  async function load() {
+    const res = await fetch("/api/state", { cache: "no-store" });
+    const s = await res.json();
+    state.skew = s.now - Date.now() / 1000;
+    state.bands = s.bands; state.kinds = s.kinds; state.status = s.status; state.feed = s.feed;
+    state.devices = new Map(s.devices.map((d) => [d.key, d]));
+    $("demo").hidden = !s.demo;
+    buildDial(); renderStatus(); renderFeed(); renderDevices(); renderMarks(); renderSummary();
+  }
+
+  function connect() {
+    const es = new EventSource("/api/events");
+    es.onopen = () => { if (state.lost) { state.lost = false; load().catch(() => {}); } };
+    es.onerror = () => { state.lost = true; renderStatus(); };
+    es.addEventListener("status", (e) => { state.status = JSON.parse(e.data); renderStatus(); });
+    es.addEventListener("device", (e) => { const d = JSON.parse(e.data); state.devices.set(d.key, d); touchDevices(); });
+    es.addEventListener("feed", (e) => pushFeed(JSON.parse(e.data)));
+  }
+
+  setInterval(() => {
+    document.querySelectorAll(".when-rel").forEach((n) => { n.textContent = ago(parseFloat(n.dataset.ts)); });
+  }, 15000);
+  setInterval(() => { renderDevices(); renderMarks(); }, 60000);
+
+  setUnits(units);
+  load().then(connect).catch(() => { state.lost = true; renderStatus(); setTimeout(() => location.reload(), 5000); });
+})();
+</script>
+</body>
+</html>
